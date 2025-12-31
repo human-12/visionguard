@@ -288,10 +288,9 @@ This project is licensed under the MIT License - see the LICENSE file for detail
 
 ## 📞 Support
 
-- **Documentation**: [docs/](docs/)
-- **Issues**: [GitHub Issues](https://github.com/yourusername/visionguard/issues)
-- **Email**: support@visionguard.ai
-- **Slack**: [VisionGuard Community](https://visionguard.slack.com)
+- **Issues**: [GitHub Issues](https://github.com/human-12/visionguard/issues)
+- **Email**: cafeofprogrammer@gmail.com
+- **LinkedIn**: [Muhammad Faahem](https://www.linkedin.com/in/muhammad-faahem-760199219/) 
 
 ## 🗺️ Roadmap
 
