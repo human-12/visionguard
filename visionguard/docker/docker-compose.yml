@@ -1,0 +1,65 @@
+version: '3.8'
+
+services:
+  # Backend API Service
+  backend:
+    build:
+      context: ../backend
+      dockerfile: ../docker/Dockerfile.backend
+    container_name: visionguard-backend
+    ports:
+      - "5000:5000"
+    environment:
+      - FLASK_ENV=production
+      - AWS_DEFAULT_REGION=us-east-1
+    restart: unless-stopped
+    networks:
+      - visionguard-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Edge Service (Computer Vision)
+  edge:
+    build:
+      context: ../edge-service
+      dockerfile: ../docker/Dockerfile.edge
+    container_name: visionguard-edge
+    ports:
+      - "8080:8080"
+    environment:
+      - DEVICE_ID=edge-001
+      - BACKEND_URL=http://backend:5000
+      - DETECTION_THRESHOLD=0.7
+    devices:
+      - /dev/video0:/dev/video0  # Camera device (if using webcam)
+    restart: unless-stopped
+    networks:
+      - visionguard-network
+    depends_on:
+      - backend
+
+  # Dashboard (Nginx serving React app)
+  dashboard:
+    image: nginx:alpine
+    container_name: visionguard-dashboard
+    ports:
+      - "3000:80"
+    volumes:
+      - ../dashboard:/usr/share/nginx/html:ro
+    restart: unless-stopped
+    networks:
+      - visionguard-network
+    depends_on:
+      - backend
+
+networks:
+  visionguard-network:
+    driver: bridge
+
+volumes:
+  model-weights:
+    driver: local

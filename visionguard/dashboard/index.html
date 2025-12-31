@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VisionGuard - Quality Control Dashboard</title>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/recharts@2.5.0/dist/Recharts.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;400;500;600;700&family=Azeret+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
+  
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg-primary: #0a0e14;
+      --bg-secondary: #12161f;
+      --bg-tertiary: #1a1f2e;
+      --accent-blue: #00d4ff;
+      --accent-cyan: #00fff7;
+      --accent-orange: #ff6b35;
+      --accent-red: #ff3366;
+      --accent-green: #00ff88;
+      --text-primary: #e8edf4;
+      --text-secondary: #8892a6;
+      --text-dim: #4a5568;
+      --border-color: #2a3441;
+      --grid-color: rgba(0, 212, 255, 0.08);
+    }
+
+    body {
+      font-family: 'Rajdhani', sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      overflow-x: hidden;
+      letter-spacing: 0.3px;
+    }
+
+    /* Animated grid background */
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-image: 
+        linear-gradient(var(--grid-color) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+      background-size: 50px 50px;
+      animation: gridScroll 20s linear infinite;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    @keyframes gridScroll {
+      0% { background-position: 0 0; }
+      100% { background-position: 50px 50px; }
+    }
+
+    #root {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Typography */
+    .mono {
+      font-family: 'Azeret Mono', monospace;
+    }
+
+    /* Header */
+    .header {
+      background: linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg-tertiary) 100%);
+      border-bottom: 2px solid var(--accent-blue);
+      padding: 1.5rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 4px 20px rgba(0, 212, 255, 0.15);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .header::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      right: -100px;
+      width: 300px;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, var(--accent-blue), transparent);
+      opacity: 0.1;
+      animation: headerSweep 3s ease-in-out infinite;
+    }
+
+    @keyframes headerSweep {
+      0%, 100% { transform: translateX(-400px); }
+      50% { transform: translateX(400px); }
+    }
+
+    .logo-section {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      position: relative;
+      z-index: 2;
+    }
+
+    .logo-icon {
+      width: 50px;
+      height: 50px;
+      background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      font-weight: bold;
+      box-shadow: 0 0 20px rgba(0, 212, 255, 0.4);
+      position: relative;
+    }
+
+    .logo-icon::before {
+      content: 'VG';
+      position: absolute;
+      background: linear-gradient(135deg, #fff, var(--accent-cyan));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .logo-text h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      background: linear-gradient(90deg, var(--text-primary), var(--accent-cyan));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .logo-text p {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      margin-top: -4px;
+    }
+
+    .status-indicator {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.75rem 1.5rem;
+      background: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .status-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      box-shadow: 0 0 12px var(--accent-green);
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.6; transform: scale(1.2); }
+    }
+
+    .status-text {
+      font-family: 'Azeret Mono', monospace;
+      font-size: 0.875rem;
+      color: var(--accent-green);
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    /* Main container */
+    .container {
+      padding: 2rem;
+      max-width: 1920px;
+      margin: 0 auto;
+    }
+
+    /* Metrics grid */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    .metric-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 1.5rem;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.3s ease;
+    }
+
+    .metric-card:hover {
+      border-color: var(--accent-blue);
+      box-shadow: 0 8px 24px rgba(0, 212, 255, 0.15);
+      transform: translateY(-2px);
+    }
+
+    .metric-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent-blue), var(--accent-cyan));
+    }
+
+    .metric-label {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      margin-bottom: 0.5rem;
+      font-weight: 600;
+    }
+
+    .metric-value {
+      font-size: 2.5rem;
+      font-weight: 700;
+      font-family: 'Azeret Mono', monospace;
+      line-height: 1;
+      margin-bottom: 0.5rem;
+      background: linear-gradient(135deg, var(--text-primary), var(--accent-blue));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .metric-subtitle {
+      font-size: 0.875rem;
+      color: var(--text-dim);
+      font-family: 'Azeret Mono', monospace;
+    }
+
+    .metric-trend {
+      position: absolute;
+      top: 1.5rem;
+      right: 1.5rem;
+      font-size: 1.5rem;
+      opacity: 0.3;
+    }
+
+    /* Main grid layout */
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    @media (max-width: 1200px) {
+      .dashboard-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Chart card */
+    .chart-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 2rem;
+      position: relative;
+    }
+
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+    }
+
+    .chart-title {
+      font-size: 1.25rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .chart-subtitle {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      font-family: 'Azeret Mono', monospace;
+      margin-top: 0.25rem;
+    }
+
+    /* Recent inspections */
+    .inspections-list {
+      max-height: 500px;
+      overflow-y: auto;
+      padding-right: 0.5rem;
+    }
+
+    .inspections-list::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .inspections-list::-webkit-scrollbar-track {
+      background: var(--bg-primary);
+      border-radius: 3px;
+    }
+
+    .inspections-list::-webkit-scrollbar-thumb {
+      background: var(--accent-blue);
+      border-radius: 3px;
+    }
+
+    .inspection-item {
+      background: var(--bg-tertiary);
+      border-left: 3px solid var(--accent-green);
+      border-radius: 6px;
+      padding: 1rem;
+      margin-bottom: 0.75rem;
+      transition: all 0.2s ease;
+      animation: slideIn 0.3s ease;
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateX(-20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    .inspection-item.defect {
+      border-left-color: var(--accent-red);
+    }
+
+    .inspection-item:hover {
+      background: var(--bg-primary);
+      transform: translateX(4px);
+    }
+
+    .inspection-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.5rem;
+    }
+
+    .inspection-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.25rem 0.75rem;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      font-family: 'Azeret Mono', monospace;
+    }
+
+    .inspection-status.ok {
+      background: rgba(0, 255, 136, 0.1);
+      color: var(--accent-green);
+    }
+
+    .inspection-status.defect {
+      background: rgba(255, 51, 102, 0.1);
+      color: var(--accent-red);
+    }
+
+    .inspection-time {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      font-family: 'Azeret Mono', monospace;
+    }
+
+    .inspection-details {
+      display: flex;
+      gap: 1rem;
+      font-size: 0.875rem;
+      font-family: 'Azeret Mono', monospace;
+      color: var(--text-secondary);
+    }
+
+    /* Alerts */
+    .alerts-section {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 2rem;
+      grid-column: 1 / -1;
+    }
+
+    .alert-item {
+      background: linear-gradient(135deg, rgba(255, 107, 53, 0.1), rgba(255, 51, 102, 0.1));
+      border-left: 4px solid var(--accent-orange);
+      border-radius: 6px;
+      padding: 1rem;
+      margin-bottom: 1rem;
+      animation: alertPulse 2s ease-in-out infinite;
+    }
+
+    @keyframes alertPulse {
+      0%, 100% { box-shadow: 0 0 0 rgba(255, 107, 53, 0); }
+      50% { box-shadow: 0 0 20px rgba(255, 107, 53, 0.3); }
+    }
+
+    .alert-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.5rem;
+    }
+
+    .alert-severity {
+      padding: 0.25rem 0.75rem;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      font-family: 'Azeret Mono', monospace;
+      background: rgba(255, 107, 53, 0.2);
+      color: var(--accent-orange);
+    }
+
+    .alert-message {
+      color: var(--text-primary);
+      font-size: 0.95rem;
+    }
+
+    /* Loading animation */
+    .loading {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 400px;
+      font-size: 1.25rem;
+      color: var(--text-secondary);
+      font-family: 'Azeret Mono', monospace;
+    }
+
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 3px solid var(--border-color);
+      border-top: 3px solid var(--accent-blue);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin-right: 1rem;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .header {
+        flex-direction: column;
+        gap: 1rem;
+      }
+
+      .metrics-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .logo-text h1 {
+        font-size: 1.5rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+    const { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } = Recharts;
+
+    // API Configuration
+    const API_BASE = 'http://localhost:5000/api';
+
+    const VisionGuardDashboard = () => {
+      const [stats, setStats] = useState(null);
+      const [trends, setTrends] = useState([]);
+      const [inspections, setInspections] = useState([]);
+      const [alerts, setAlerts] = useState([]);
+      const [loading, setLoading] = useState(true);
+      const [lastUpdate, setLastUpdate] = useState(new Date());
+
+      // Fetch data from API
+      const fetchData = async () => {
+        try {
+          // Fetch statistics
+          const statsRes = await fetch(`${API_BASE}/statistics?hours=24`);
+          const statsData = await statsRes.json();
+          setStats(statsData);
+
+          // Fetch trends
+          const trendsRes = await fetch(`${API_BASE}/trends?hours=24`);
+          const trendsData = await trendsRes.json();
+          setTrends(trendsData.trends || []);
+
+          // Fetch recent inspections
+          const inspectionsRes = await fetch(`${API_BASE}/inspections?limit=20`);
+          const inspectionsData = await inspectionsRes.json();
+          setInspections(inspectionsData.inspections || []);
+
+          // Fetch alerts
+          const alertsRes = await fetch(`${API_BASE}/alerts`);
+          const alertsData = await alertsRes.json();
+          setAlerts(alertsData.alerts || []);
+
+          setLoading(false);
+          setLastUpdate(new Date());
+        } catch (error) {
+          console.error('Error fetching data:', error);
+          // Use mock data if API is not available
+          setStats({
+            total_inspections: 4832,
+            defects_detected: 387,
+            defect_rate: 8.01,
+            pass_rate: 91.99,
+            average_confidence: 0.9234
+          });
+          setLoading(false);
+        }
+      };
+
+      useEffect(() => {
+        fetchData();
+        const interval = setInterval(fetchData, 3000); // Update every 3 seconds
+        return () => clearInterval(interval);
+      }, []);
+
+      const formatTime = (timestamp) => {
+        const date = new Date(timestamp);
+        return date.toLocaleTimeString();
+      };
+
+      if (loading) {
+        return (
+          <div className="loading">
+            <div className="spinner"></div>
+            Initializing VisionGuard System...
+          </div>
+        );
+      }
+
+      return (
+        <div>
+          {/* Header */}
+          <header className="header">
+            <div className="logo-section">
+              <div className="logo-icon"></div>
+              <div className="logo-text">
+                <h1>VisionGuard</h1>
+                <p>Automated Quality Control</p>
+              </div>
+            </div>
+            <div className="status-indicator">
+              <div className="status-dot"></div>
+              <span className="status-text">System Online</span>
+            </div>
+          </header>
+
+          {/* Main Dashboard */}
+          <div className="container">
+            {/* Metrics */}
+            <div className="metrics-grid">
+              <div className="metric-card">
+                <div className="metric-trend">📊</div>
+                <div className="metric-label">Total Inspections</div>
+                <div className="metric-value">{stats?.total_inspections?.toLocaleString() || 0}</div>
+                <div className="metric-subtitle">Last 24 hours</div>
+              </div>
+
+              <div className="metric-card">
+                <div className="metric-trend">✓</div>
+                <div className="metric-label">Pass Rate</div>
+                <div className="metric-value">{stats?.pass_rate || 0}%</div>
+                <div className="metric-subtitle">{((stats?.total_inspections || 0) - (stats?.defects_detected || 0)).toLocaleString()} units passed</div>
+              </div>
+
+              <div className="metric-card">
+                <div className="metric-trend">⚠</div>
+                <div className="metric-label">Defect Rate</div>
+                <div className="metric-value">{stats?.defect_rate || 0}%</div>
+                <div className="metric-subtitle">{stats?.defects_detected?.toLocaleString() || 0} defects detected</div>
+              </div>
+
+              <div className="metric-card">
+                <div className="metric-trend">🎯</div>
+                <div className="metric-label">Avg Confidence</div>
+                <div className="metric-value">{((stats?.average_confidence || 0) * 100).toFixed(1)}%</div>
+                <div className="metric-subtitle">Model certainty</div>
+              </div>
+            </div>
+
+            {/* Main Grid */}
+            <div className="dashboard-grid">
+              {/* Trends Chart */}
+              <div className="chart-card">
+                <div className="chart-header">
+                  <div>
+                    <div className="chart-title">Inspection Trends</div>
+                    <div className="chart-subtitle">Hourly defect detection rate</div>
+                  </div>
+                </div>
+                <ResponsiveContainer width="100%" height={350}>
+                  <LineChart data={trends.length > 0 ? trends : [
+                    {timestamp: '00:00', defects: 2, pass: 98, defect_rate: 2},
+                    {timestamp: '01:00', defects: 4, pass: 96, defect_rate: 4},
+                    {timestamp: '02:00', defects: 3, pass: 97, defect_rate: 3},
+                    {timestamp: '03:00', defects: 8, pass: 92, defect_rate: 8},
+                    {timestamp: '04:00', defects: 6, pass: 94, defect_rate: 6},
+                    {timestamp: '05:00', defects: 5, pass: 95, defect_rate: 5},
+                  ]}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#2a3441" />
+                    <XAxis 
+                      dataKey="timestamp" 
+                      stroke="#8892a6"
+                      style={{ fontSize: '12px', fontFamily: 'Azeret Mono' }}
+                    />
+                    <YAxis 
+                      stroke="#8892a6"
+                      style={{ fontSize: '12px', fontFamily: 'Azeret Mono' }}
+                    />
+                    <Tooltip 
+                      contentStyle={{
+                        background: '#12161f',
+                        border: '1px solid #2a3441',
+                        borderRadius: '6px',
+                        fontFamily: 'Azeret Mono'
+                      }}
+                    />
+                    <Legend 
+                      wrapperStyle={{
+                        fontFamily: 'Azeret Mono',
+                        fontSize: '12px'
+                      }}
+                    />
+                    <Line 
+                      type="monotone" 
+                      dataKey="pass" 
+                      stroke="#00ff88" 
+                      strokeWidth={2}
+                      dot={{ fill: '#00ff88', r: 4 }}
+                      name="Pass"
+                    />
+                    <Line 
+                      type="monotone" 
+                      dataKey="defects" 
+                      stroke="#ff3366" 
+                      strokeWidth={2}
+                      dot={{ fill: '#ff3366', r: 4 }}
+                      name="Defects"
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+
+              {/* Recent Inspections */}
+              <div className="chart-card">
+                <div className="chart-header">
+                  <div>
+                    <div className="chart-title">Live Feed</div>
+                    <div className="chart-subtitle">Recent inspections</div>
+                  </div>
+                </div>
+                <div className="inspections-list">
+                  {inspections.length > 0 ? inspections.map((inspection, idx) => (
+                    <div 
+                      key={idx} 
+                      className={`inspection-item ${inspection.is_defect ? 'defect' : ''}`}
+                    >
+                      <div className="inspection-header">
+                        <span className={`inspection-status ${inspection.is_defect ? 'defect' : 'ok'}`}>
+                          {inspection.is_defect ? '⚠ DEFECT' : '✓ OK'}
+                        </span>
+                        <span className="inspection-time">
+                          {formatTime(inspection.timestamp || inspection.stored_at)}
+                        </span>
+                      </div>
+                      <div className="inspection-details">
+                        <span>ID: {inspection.frame_id || idx}</span>
+                        <span>Confidence: {(inspection.confidence * 100).toFixed(1)}%</span>
+                      </div>
+                    </div>
+                  )) : (
+                    <div style={{textAlign: 'center', padding: '2rem', color: 'var(--text-dim)'}}>
+                      Waiting for inspections...
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Alerts */}
+            {alerts.length > 0 && (
+              <div className="alerts-section">
+                <div className="chart-title" style={{marginBottom: '1.5rem'}}>
+                  🚨 Active Alerts
+                </div>
+                {alerts.slice(0, 3).map((alert, idx) => (
+                  <div key={idx} className="alert-item">
+                    <div className="alert-header">
+                      <span className="alert-severity">{alert.severity}</span>
+                      <span className="inspection-time">{formatTime(alert.created_at)}</span>
+                    </div>
+                    <div className="alert-message">{alert.message}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    };
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<VisionGuardDashboard />);
+  </script>
+</body>
+</html>
